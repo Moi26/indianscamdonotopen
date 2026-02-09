@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <title>Question très importante 💖</title>
+  <style>
+    body{
+      font-family: Arial, sans-serif;
+      background:#ffe6eb;
+      display:flex;
+      justify-content:center;
+      align-items:center;
+      height:100vh;
+      margin:0;
+      text-align:center;
+    }
+
+    .page{ display:none; }
+    .page.active{ display:block; }
+
+    h1{ color:#d6336c; margin-bottom:8px; }
+    #message{ color:#6c757d; margin:0 0 14px; font-size:18px; }
+
+    img{ width:250px; margin:20px 0; border-radius:10px; }
+
+    .buttons{
+      position:relative;
+      display:flex;
+      justify-content:center;
+      gap:22px;
+      align-items:center;
+      height:170px;          /* zone de fuite */
+      width:min(520px, 90vw);
+      margin:0 auto;
+    }
+
+    button{
+      padding:12px 28px;
+      font-size:18px;
+      border:none;
+      border-radius:25px;
+      cursor:pointer;
+      transition:transform .2s ease;
+      user-select:none;
+      position:relative;
+      z-index:1;
+    }
+
+    #yes{ background:#ff4d6d; color:#fff; z-index:2; }
+    #no{ background:#adb5bd; color:#fff; }
+
+    /* Tremblement appliqué au contenu interne, PAS au bouton */
+    #no.shake span{
+      display:inline-block;
+      animation:shake .25s infinite;
+    }
+
+    @keyframes shake{
+      0%{ transform:translate(0,0) }
+      25%{ transform:translate(-2px, 2px) }
+      50%{ transform:translate( 2px,-2px) }
+      75%{ transform:translate(-2px,-2px) }
+      100%{ transform:translate(0,0) }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- PAGE 1 -->
+  <div class="page active" id="page1">
+    <h1>Veux-tu être ma Valentine ? 💘</h1>
+    <p id="message">Réfléchis bien 😏</p>
+
+    <img src="https://media.giphy.com/media/3oriO0OEd9QIDdllqo/giphy.gif" alt="gif mignon">
+
+    <div class="buttons" id="arena">
+      <button id="yes">Oui ❤️</button>
+      <button id="no"><span>Non 😢</span></button>
+    </div>
+  </div>
+
+  <!-- PAGE 2 -->
+  <div class="page" id="page2">
+    <h1>Yaaaaay !! 💕</h1>
+    <img src="https://media.giphy.com/media/l0MYt5jPR6QX5pnqM/giphy.gif" alt="gif heureux">
+    <p>Je t’aime ❤️</p>
+  </div>
+
+<script>
+  const noButton = document.getElementById("no");
+  const yesButton = document.getElementById("yes");
+  const arena = document.getElementById("arena");
+  const message = document.getElementById("message");
+  const page1 = document.getElementById("page1");
+  const page2 = document.getElementById("page2");
+
+  let yesScale = 1;
+
+  const messages = [
+    "T’es sûre ? 😌",
+    "Mauvais bouton 😅",
+    "Essaye encore 😏",
+    "Tu sais que tu veux dire oui ❤️",
+    "Allez… clique sur Oui 😇"
+  ];
+
+  // Garde la position de départ du bouton NON (pour le passer en absolute sans qu'il saute)
+  let locked = false;
+
+  function lockNoToAbsolute() {
+    if (locked) return;
+    locked = true;
+
+    const a = arena.getBoundingClientRect();
+    const n = noButton.getBoundingClientRect();
+
+    // fige visuellement le bouton exactement où il est
+    noButton.style.position = "absolute";
+    noButton.style.left = (n.left - a.left) + "px";
+    noButton.style.top  = (n.top  - a.top ) + "px";
+  }
+
+  function rectanglesOverlap(r1, r2, padding = 12) {
+    return !(
+      r1.right  + padding < r2.left  ||
+      r1.left   - padding > r2.right ||
+      r1.bottom + padding < r2.top   ||
+      r1.top    - padding > r2.bottom
+    );
+  }
+
+  function moveNoSomewhereNotOnYes() {
+    const a = arena.getBoundingClientRect();
+    const y = yesButton.getBoundingClientRect();
+    const n = noButton.getBoundingClientRect();
+
+    const maxLeft = a.width  - n.width;
+    const maxTop  = a.height - n.height;
+
+    // On tente plusieurs positions random jusqu'à éviter le Oui
+    for (let i = 0; i < 50; i++) {
+      const left = Math.random() * maxLeft;
+      const top  = Math.random() * maxTop;
+
+      const candidate = {
+        left: a.left + left,
+        top: a.top + top,
+        right: a.left + left + n.width,
+        bottom: a.top + top + n.height
+      };
+
+      if (!rectanglesOverlap(candidate, y, 18)) {
+        noButton.style.left = left + "px";
+        noButton.style.top  = top  + "px";
+        return;
+      }
+    }
+
+    // fallback: si jamais (rare), on le met en bas à gauche
+    noButton.style.left = "10px";
+    noButton.style.top  = (a.height - n.height - 10) + "px";
+  }
+
+  noButton.addEventListener("mouseenter", () => {
+    lockNoToAbsolute();
+
+    // tremblement (sans casser le déplacement)
+    noButton.classList.add("shake");
+
+    // message
+    message.textContent = messages[Math.floor(Math.random() * messages.length)];
+
+    // le Oui grossit
+    yesScale += 0.12;
+    yesButton.style.transform = `scale(${yesScale})`;
+
+    // déplacement du Non (jamais sur le Oui)
+    moveNoSomewhereNotOnYes();
+  });
+
+  yesButton.addEventListener("click", () => {
+    page1.classList.remove("active");
+    page2.classList.add("active");
+  });
+</script>
+
+</body>
+</html>
